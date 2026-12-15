@@ -1,0 +1,596 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Facecam Enrollment &amp; Attendance</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --surface: #1e293b;
+      --surface-2: #273549;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --border: #334155;
+      --accent: #38bdf8;
+      --accent-hover: #0284c7;
+      --success: #22c55e;
+      --warn: #eab308;
+      --danger: #ef4444;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+
+    .container {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 24px 16px 48px;
+    }
+
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 24px;
+      padding-bottom: 16px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    h1 { margin: 0; font-size: 1.5rem; }
+    .subtitle { color: var(--muted); font-size: 0.9rem; }
+
+    .messages {
+      margin-bottom: 20px;
+      display: grid;
+      gap: 8px;
+    }
+
+    .alert {
+      padding: 12px 14px;
+      border-radius: 8px;
+      background: var(--surface);
+      border-left: 4px solid var(--accent);
+      font-size: 0.92rem;
+    }
+
+    .alert.success { border-left-color: var(--success); }
+    .alert.error { border-left-color: var(--danger); }
+    .alert.info { border-left-color: var(--warn); }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
+      gap: 20px;
+      margin-bottom: 24px;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 20px;
+    }
+
+    .card h2 { margin: 0 0 14px; font-size: 1.15rem; }
+
+    .form-group { margin-bottom: 14px; }
+
+    label {
+      display: block;
+      margin-bottom: 6px;
+      font-size: 0.88rem;
+      color: var(--muted);
+    }
+
+    input[type="text"],
+    textarea {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      font-size: 0.95rem;
+    }
+
+    textarea {
+      min-height: 58px;
+      resize: vertical;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.85rem;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 10px 16px;
+      border-radius: 8px;
+      border: 1px solid transparent;
+      font-size: 0.92rem;
+      font-weight: 600;
+      cursor: pointer;
+      color: #061322;
+      background: var(--accent);
+      text-decoration: none;
+    }
+
+    .btn:hover:not(:disabled) { background: var(--accent-hover); color: #fff; }
+    .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+    .btn-secondary {
+      background: var(--surface-2);
+      color: var(--text);
+      border-color: var(--border);
+    }
+
+    .btn-secondary:hover:not(:disabled) { background: #334155; }
+
+    .btn-danger {
+      background: transparent;
+      color: #fca5a5;
+      border-color: rgba(239, 68, 68, 0.45);
+      padding: 6px 10px;
+      font-size: 0.82rem;
+    }
+
+    .btn-danger:hover {
+      background: rgba(239, 68, 68, 0.18);
+      color: #fff;
+    }
+
+    .btn-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    video, .preview-img {
+      width: 100%;
+      max-height: 290px;
+      border-radius: 8px;
+      background: #020617;
+      border: 1px solid var(--border);
+      object-fit: cover;
+      transform: scaleX(-1);
+    }
+
+    .preview-box {
+      margin-bottom: 14px;
+      display: none;
+    }
+
+    .preview-box.visible {
+      display: block;
+    }
+
+    .status-banner {
+      margin-top: 12px;
+      padding: 10px 12px;
+      border-radius: 8px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      font-size: 0.9rem;
+      color: var(--text);
+    }
+
+    .status-muted { color: var(--muted); }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.9rem;
+    }
+
+    th, td {
+      text-align: left;
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: middle;
+    }
+
+    th {
+      color: var(--muted);
+      font-weight: 600;
+      font-size: 0.82rem;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .avatar {
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      object-fit: cover;
+      border: 1px solid var(--border);
+      background: var(--bg);
+    }
+
+    .badge {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 600;
+    }
+
+    .badge-active {
+      background: rgba(34, 197, 94, 0.16);
+      color: #86efac;
+    }
+
+    .badge-inactive {
+      background: rgba(148, 163, 184, 0.16);
+      color: #cbd5e1;
+    }
+
+    .empty {
+      color: var(--muted);
+      padding: 16px 0;
+      font-size: 0.92rem;
+    }
+
+    .table-wrap { overflow-x: auto; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div>
+        <h1>Facecam Enrollment &amp; Attendance</h1>
+        <div class="subtitle">Date: <strong>{{ today_date }}</strong> · Attendance recorded only via live face recognition</div>
+      </div>
+      <div class="btn-row">
+        <button type="button" class="btn btn-secondary" id="refreshTodayBtn">Refresh Today's Log</button>
+        <a href="{% url 'export_today_attendance_csv' %}" class="btn btn-secondary">Export Today's CSV</a>
+        {% if request.user.is_staff %}
+          <a href="{% url 'admin:index' %}" class="btn btn-secondary">Admin Panel</a>
+        {% endif %}
+      </div>
+    </header>
+
+    {% if messages %}
+      <div class="messages">
+        {% for message in messages %}
+          <div class="alert {{ message.tags }}">{{ message }}</div>
+        {% endfor %}
+      </div>
+    {% endif %}
+
+    <div class="grid-2">
+      <!-- Live Facecam: Capture for Enrollment OR Recognize for Attendance -->
+      <section class="card">
+        <h2>Live Facecam</h2>
+        <p class="subtitle" style="margin-top:0; margin-bottom:12px;">
+          Open the facecam to capture an enrollment snapshot, or recognize a saved face to register attendance.
+        </p>
+
+        <video id="facecamVideo" autoplay playsinline muted></video>
+        <canvas id="facecamCanvas" style="display:none;"></canvas>
+
+        <div class="btn-row" style="margin-top:12px;">
+          <button type="button" class="btn" id="openCamBtn">Open Facecam</button>
+          <button type="button" class="btn btn-secondary" id="captureEnrollBtn" disabled>Capture Enrollment Photo</button>
+          <button type="button" class="btn btn-secondary" id="scanOnceBtn" disabled>Recognize Now</button>
+          <button type="button" class="btn btn-secondary" id="autoScanBtn" disabled>Auto-Recognize: OFF</button>
+          <button type="button" class="btn btn-secondary" id="closeCamBtn" disabled>Close Facecam</button>
+        </div>
+
+        <div class="status-banner" id="camStatus">
+          <span class="status-muted">Facecam closed. Click <strong>Open Facecam</strong> to start.</span>
+        </div>
+      </section>
+
+      <!-- Enroll Face Profile with Captured Facecam Photo -->
+      <section class="card">
+        <h2>Enroll Person (Save Face Photo)</h2>
+        <form method="post" action="{% url 'enroll_face_profile' %}" id="enrollForm">
+          {% csrf_token %}
+          <input type="hidden" name="image_base64" id="enrollImageBase64" />
+
+          <div class="preview-box" id="enrollPreviewBox">
+            <label>Captured Enrollment Photo</label>
+            <img id="enrollPreviewImg" alt="Captured face preview" class="preview-img" style="max-height:180px;" />
+          </div>
+
+          <div class="form-group">
+            <label for="id_name">Full Name *</label>
+            <input type="text" id="id_name" name="name" placeholder="e.g., Arjun Menon" required />
+          </div>
+
+          <div class="form-group">
+            <label for="id_role_or_id">Role / Employee / Roll ID</label>
+            <input type="text" id="id_role_or_id" name="role_or_id" placeholder="e.g., EMP-104 or CS-22" />
+          </div>
+
+          <div class="form-group">
+            <label for="id_face_encoding">Optional Face Encoding (JSON Array)</label>
+            <textarea id="id_face_encoding" name="face_encoding" placeholder='[0.12, -0.04, ...]'></textarea>
+          </div>
+
+          <button type="submit" class="btn" id="saveProfileBtn">Save Enrolled Face Profile</button>
+        </form>
+      </section>
+    </div>
+
+    <!-- Today's Attendance Log -->
+    <section class="card" style="margin-bottom:24px;">
+      <h2>Today's Attendance ({{ today_date }})</h2>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Person</th>
+              <th>Status</th>
+              <th>Source</th>
+              <th>Confidence</th>
+              <th>Time</th>
+            </tr>
+          </thead>
+          <tbody id="todayAttendanceBody">
+            {% for rec in records_today %}
+              <tr>
+                <td><strong>{{ rec.person_name }}</strong></td>
+                <td>{{ rec.status }}</td>
+                <td>{{ rec.source }}</td>
+                <td>{{ rec.confidence }}%</td>
+                <td>{{ rec.marked_at|date:"h:i:s A" }}</td>
+              </tr>
+            {% empty %}
+              <tr>
+                <td colspan="5" class="empty">No attendance records marked from face recognition today yet.</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Enrolled Face Profiles -->
+    <section class="card">
+      <h2>Enrolled Face Profiles ({{ profiles|length }})</h2>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Saved Photo</th>
+              <th>Name</th>
+              <th>ID / Role</th>
+              <th>Encoding</th>
+              <th>Status</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for p in profiles %}
+              <tr>
+                <td>
+                  {% if p.face_image %}
+                    <img src="{{ p.face_image.url }}" alt="{{ p.name }}" class="avatar" />
+                  {% else %}
+                    <div class="avatar" style="display:flex;align-items:center;justify-content:center;color:#94a3b8;font-size:0.75rem;">N/A</div>
+                  {% endif %}
+                </td>
+                <td><strong>{{ p.name }}</strong></td>
+                <td>{{ p.role_or_id|default:"—" }}</td>
+                <td>{% if p.face_encoding %}Saved{% else %}Photo Match{% endif %}</td>
+                <td>
+                  {% if p.is_active %}
+                    <span class="badge badge-active">Active</span>
+                  {% else %}
+                    <span class="badge badge-inactive">Inactive</span>
+                  {% endif %}
+                </td>
+                <td>
+                  <form method="post" action="{% url 'delete_face_profile' p.pk %}" onsubmit="return confirm('Delete profile for {{ p.name|escapejs }}?');">
+                    {% csrf_token %}
+                    <button type="submit" class="btn btn-danger">Delete</button>
+                  </form>
+                </td>
+              </tr>
+            {% empty %}
+              <tr>
+                <td colspan="6" class="empty">No face profiles enrolled yet. Open the facecam, capture a photo, and save a profile.</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    function getCookie(name) {
+      const value = `; ${document.cookie}`;
+      const parts = value.split(`; ${name}=`);
+      if (parts.length === 2) return parts.pop().split(";").shift();
+      return "";
+    }
+
+    function escapeHtml(str) {
+      return String(str ?? "")
+        .replaceAll("&", "&amp;")
+        .replaceAll("<", "&lt;")
+        .replaceAll(">", "&gt;")
+        .replaceAll('"', "&quot;");
+    }
+
+    const video = document.getElementById("facecamVideo");
+    const canvas = document.getElementById("facecamCanvas");
+    const openCamBtn = document.getElementById("openCamBtn");
+    const captureEnrollBtn = document.getElementById("captureEnrollBtn");
+    const scanOnceBtn = document.getElementById("scanOnceBtn");
+    const autoScanBtn = document.getElementById("autoScanBtn");
+    const closeCamBtn = document.getElementById("closeCamBtn");
+    const camStatus = document.getElementById("camStatus");
+
+    const enrollForm = document.getElementById("enrollForm");
+    const enrollImageBase64 = document.getElementById("enrollImageBase64");
+    const enrollPreviewBox = document.getElementById("enrollPreviewBox");
+    const enrollPreviewImg = document.getElementById("enrollPreviewImg");
+
+    const todayAttendanceBody = document.getElementById("todayAttendanceBody");
+    const refreshTodayBtn = document.getElementById("refreshTodayBtn");
+
+    let stream = null;
+    let autoTimer = null;
+    let busyRecognizing = false;
+
+    function snapFrame() {
+      if (!stream || !video.videoWidth || !video.videoHeight) return null;
+      canvas.width = video.videoWidth;
+      canvas.height = video.videoHeight;
+      canvas.getContext("2d").drawImage(video, 0, 0);
+      return canvas.toDataURL("image/jpeg", 0.9);
+    }
+
+    function setCamButtons(active) {
+      openCamBtn.disabled = active;
+      captureEnrollBtn.disabled = !active;
+      scanOnceBtn.disabled = !active;
+      autoScanBtn.disabled = !active;
+      closeCamBtn.disabled = !active;
+    }
+
+    function stopAutoTimer() {
+      if (autoTimer) {
+        clearInterval(autoTimer);
+        autoTimer = null;
+      }
+      autoScanBtn.textContent = "Auto-Recognize: OFF";
+    }
+
+    openCamBtn.addEventListener("click", async () => {
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        camStatus.textContent = "Facecam API not available in this browser context.";
+        return;
+      }
+      try {
+        stream = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: "user" },
+          audio: false,
+        });
+        video.srcObject = stream;
+        setCamButtons(true);
+        camStatus.textContent = "Facecam open. Capture a photo to enroll, or recognize a saved face to mark attendance.";
+      } catch (err) {
+        camStatus.textContent = `Could not open facecam: ${err.message}`;
+      }
+    });
+
+    closeCamBtn.addEventListener("click", () => {
+      stopAutoTimer();
+      if (stream) {
+        stream.getTracks().forEach((t) => t.stop());
+        stream = null;
+      }
+      video.srcObject = null;
+      setCamButtons(false);
+      camStatus.textContent = "Facecam closed.";
+    });
+
+    captureEnrollBtn.addEventListener("click", () => {
+      const dataUrl = snapFrame();
+      if (!dataUrl) {
+        camStatus.textContent = "Wait for the facecam video feed to load before capturing.";
+        return;
+      }
+      enrollImageBase64.value = dataUrl;
+      enrollPreviewImg.src = dataUrl;
+      enrollPreviewBox.classList.add("visible");
+      camStatus.textContent = "Enrollment photo captured. Enter a name and click 'Save Enrolled Face Profile'.";
+    });
+
+    enrollForm.addEventListener("submit", (e) => {
+      if (!enrollImageBase64.value) {
+        e.preventDefault();
+        camStatus.textContent = "Capture a facecam photo first ('Capture Enrollment Photo') before saving a profile.";
+      }
+    });
+
+    async function recognizeCurrentFrame() {
+      if (busyRecognizing) return;
+      const dataUrl = snapFrame();
+      if (!dataUrl) {
+        camStatus.textContent = "Facecam frame not ready.";
+        return;
+      }
+
+      busyRecognizing = true;
+      try {
+        const res = await fetch("{% url 'recognize_and_mark_attendance' %}", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "X-CSRFToken": getCookie("csrftoken"),
+          },
+          body: JSON.stringify({
+            image_base64: dataUrl,
+            source: "Live Facecam",
+          }),
+        });
+        const data = await res.json();
+        camStatus.textContent = data.message || data.error || "Face not recognized.";
+        if (data.ok) {
+          await refreshTodayAttendance();
+        }
+      } catch (err) {
+        camStatus.textContent = `Recognition error: ${err.message}`;
+      } finally {
+        busyRecognizing = false;
+      }
+    }
+
+    scanOnceBtn.addEventListener("click", recognizeCurrentFrame);
+
+    autoScanBtn.addEventListener("click", () => {
+      if (autoTimer) {
+        stopAutoTimer();
+        camStatus.textContent = "Auto-Recognize paused.";
+      } else {
+        autoScanBtn.textContent = "Auto-Recognize: ON (2.5s)";
+        camStatus.textContent = "Scanning live facecam for enrolled faces...";
+        recognizeCurrentFrame();
+        autoTimer = setInterval(recognizeCurrentFrame, 2500);
+      }
+    });
+
+    function renderTodayRows(records) {
+      if (!records || records.length === 0) {
+        todayAttendanceBody.innerHTML = '<tr><td colspan="5" class="empty">No attendance records marked from face recognition today yet.</td></tr>';
+        return;
+      }
+      todayAttendanceBody.innerHTML = records.map((r) => `
+        <tr>
+          <td><strong>${escapeHtml(r.person_name)}</strong></td>
+          <td>Present</td>
+          <td>${escapeHtml(r.source)}</td>
+          <td>${escapeHtml(r.confidence)}%</td>
+          <td>${escapeHtml(r.recognized_at)}</td>
+        </tr>
+      `).join("");
+    }
+
+    async function refreshTodayAttendance() {
+      const res = await fetch("{% url 'today_attendance_api' %}");
+      const data = await res.json();
+      if (data.ok) {
+        renderTodayRows(data.records);
+      }
+    }
+
+    refreshTodayBtn.addEventListener("click", refreshTodayAttendance);
+  </script>
+</body>
+</html>

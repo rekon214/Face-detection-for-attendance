@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Daily Attendance | FaceVault AI</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen font-sans">
+
+    <nav class="border-b border-slate-800 px-8 py-4 flex justify-between items-center bg-slate-900/60">
+        <a href="{% url 'welcome' %}" class="font-bold text-xl text-emerald-400">◉ FaceVault AI</a>
+        <div class="flex gap-6 text-sm text-slate-300">
+            <a href="{% url 'welcome' %}" class="hover:text-white">Home</a>
+            <a href="{% url 'register_face' %}" class="hover:text-emerald-400">+ Register Face</a>
+            <a href="{% url 'face_gallery' %}" class="hover:text-emerald-400">Gallery</a>
+            <a href="/admin/recognizer/attendancerecord/" target="_blank" class="text-amber-400">Admin Attendance ↗</a>
+        </div>
+    </nav>
+
+    <div class="max-w-5xl mx-auto px-6 py-10">
+        <div class="flex flex-wrap justify-between items-center gap-4 mb-8">
+            <div>
+                <h1 class="text-3xl font-bold">Daily Attendance</h1>
+                <p class="text-slate-400 text-sm mt-1">Date: <span class="text-emerald-400 font-semibold">{{ today }}</span></p>
+            </div>
+            <select id="status-select" class="px-4 py-2.5 bg-slate-900 border border-slate-700 rounded-xl text-sm">
+                <option value="PRESENT">Status: Present</option>
+                <option value="LATE">Status: Late</option>
+            </select>
+        </div>
+
+        <div id="banner" class="hidden mb-6 p-4 rounded-xl text-sm font-medium"></div>
+
+        <div class="grid sm:grid-cols-2 md:grid-cols-3 gap-5 mb-10">
+            {% for face in profiles %}
+            <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 flex items-center justify-between gap-4">
+                <div class="flex items-center gap-3 min-w-0">
+                    <img src="{{ face.face_image.url }}" alt="{{ face.name }}" class="w-14 h-14 rounded-xl object-cover shrink-0">
+                    <div class="min-w-0">
+                        <p class="font-bold truncate">{{ face.name }}</p>
+                        <p class="text-xs text-slate-400 truncate">{{ face.role_or_id|default:"No ID" }}</p>
+                    </div>
+                </div>
+
+                {% if face.id in marked_ids %}
+                <span class="px-3 py-1.5 text-xs font-bold rounded-lg bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 shrink-0">
+                    Marked
+                </span>
+                {% else %}
+                <button
+                    type="button"
+                    data-url="{% url 'mark_attendance' face.id %}"
+                    class="mark-btn px-3.5 py-2 text-xs font-bold rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 transition shrink-0">
+                    Mark Today
+                </button>
+                {% endif %}
+            </div>
+            {% empty %}
+            <p class="text-slate-400 col-span-full">No registered faces yet. <a href="{% url 'register_face' %}" class="text-emerald-400 underline">Register one first</a>.</p>
+            {% endfor %}
+        </div>
+
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-6">
+            <h2 class="text-lg font-bold mb-4">Today's Saved Records ({{ today_records.count }})</h2>
+            <div class="divide-y divide-slate-800 text-sm">
+                {% for rec in today_records %}
+                <div class="py-3 flex justify-between items-center">
+                    <div>
+                        <span class="font-semibold text-white">{{ rec.profile.name }}</span>
+                        <span class="text-slate-400 text-xs ml-2">{{ rec.profile.role_or_id }}</span>
+                    </div>
+                    <div class="flex items-center gap-4">
+                        <span class="text-xs px-2.5 py-1 rounded bg-slate-800 text-emerald-400">{{ rec.status }}</span>
+                        <span class="text-xs text-slate-400">{{ rec.marked_at|time:"H:i:s" }}</span>
+                    </div>
+                </div>
+                {% empty %}
+                <p class="text-slate-500 py-2">No attendance marked for today yet.</p>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const banner = document.getElementById('banner');
+        const statusSelect = document.getElementById('status-select');
+
+        document.querySelectorAll('.mark-btn').forEach(btn => {
+            btn.addEventListener('click', async () => {
+                btn.disabled = true;
+                const formData = new FormData();
+                formData.append('status', statusSelect.value);
+                formData.append('csrfmiddlewaretoken', '{{ csrf_token }}');
+
+                const res = await fetch(btn.dataset.url, {
+                    method: 'POST',
+                    body: formData
+                });
+                const data = await res.json();
+
+                banner.textContent = data.message;
+                banner.className = "mb-6 p-4 rounded-xl text-sm font-medium block bg-emerald-500/15 text-emerald-300 border border-emerald-500/30";
+
+                setTimeout(() => window.location.reload(), 600);
+            });
+        });
+    </script>
+</body>
+</html>

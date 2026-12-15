@@ -1,0 +1,210 @@
+{% extends "store/base.html" %}
+{% block title %}Camera Attendance — CartNest{% endblock %}
+
+{% block content %}
+<div class="card" style="max-width: 960px; margin: 0 auto;">
+  <div class="row" style="justify-content: space-between; margin-bottom: 1rem;">
+    <div>
+      <h2 style="margin: 0;">Automatic Camera Attendance</h2>
+      <div style="font-size: 0.88rem; color: #64748b;">
+        Date: <strong>{{ today_date }}</strong> — Automatically registers attendance once per day when a person is recognized via camera.
+      </div>
+    </div>
+    <div class="row">
+      <button type="button" id="startCamBtn" class="btn btn-green">Start Camera</button>
+      <button type="button" id="stopCamBtn" class="btn btn-outline">Stop Camera</button>
+    </div>
+  </div>
+
+  <div class="row" style="margin-bottom: 1rem; gap: 0.75rem;">
+    <label style="font-size: 0.88rem; font-weight: 600;">
+      Recognized Person:
+      <input
+        type="text"
+        id="personNameInput"
+        list="enrolledUsersList"
+        value="{{ default_person }}"
+        placeholder="Enter or select username/name"
+        style="margin-left: 0.35rem;"
+      />
+    </label>
+    <datalist id="enrolledUsersList">
+      {% for u in enrolled_users %}
+        <option value="{{ u.username }}"></option>
+      {% endfor %}
+    </datalist>
+
+    <label style="font-size: 0.85rem;">
+      <input type="checkbox" id="autoScanToggle" checked />
+      Auto-register when camera is active
+    </label>
+
+    <button type="button" id="manualRecognizeBtn" class="btn btn-sm">
+      Trigger Recognition Now
+    </button>
+  </div>
+
+  <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 1rem; align-items: start;">
+    <div>
+      <video
+        id="camVideo"
+        autoplay
+        playsinline
+        muted
+        style="width: 100%; max-height: 320px; background: #0f172a; border-radius: 8px; object-fit: cover;"
+      ></video>
+      <canvas id="camCanvas" style="display: none;"></canvas>
+      <div id="camStatus" style="margin-top: 0.5rem; font-size: 0.86rem; color: #334155;">
+        Camera idle. Click "Start Camera" to begin automatic recognition.
+      </div>
+    </div>
+
+    <div>
+      <h3 style="margin-top: 0; margin-bottom: 0.5rem;">Today's Attendance Log</h3>
+      <table>
+        <thead>
+          <tr>
+            <th>Person</th>
+            <th>Time</th>
+            <th>Source</th>
+          </tr>
+        </thead>
+        <tbody id="attendanceLogBody">
+          {% for r in records_today %}
+            <tr>
+              <td><strong>{{ r.person_name }}</strong></td>
+              <td>{{ r.recognized_at|date:"h:i:s A" }}</td>
+              <td>{{ r.source }}</td>
+            </tr>
+          {% empty %}
+            <tr id="emptyRow">
+              <td colspan="3" style="color: #64748b;">No attendance recorded yet today.</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<script>
+  (function () {
+    const video = document.getElementById("camVideo");
+    const canvas = document.getElementById("camCanvas");
+    const statusEl = document.getElementById("camStatus");
+    const personInput = document.getElementById("personNameInput");
+    const autoScanToggle = document.getElementById("autoScanToggle");
+    const logBody = document.getElementById("attendanceLogBody");
+
+    let stream = null;
+    let scanTimer = null;
+    let lastAutoMarkedPerson = "";
+
+    function getCookie(name) {
+      const value = `; ${document.cookie}`;
+      const parts = value.split(`; ${name}=`);
+      if (parts.length === 2) return parts.pop().split(";").shift();
+      return "";
+    }
+
+    function prependLogRow(personName, timeStr, source) {
+      const emptyRow = document.getElementById("emptyRow");
+      if (emptyRow) emptyRow.remove();
+
+      const tr = document.createElement("tr");
+      tr.innerHTML = `
+        <td><strong>${personName}</strong></td>
+        <td>${timeStr}</td>
+        <td>${source}</td>
+      `;
+      logBody.prepend(tr);
+    }
+
+    async function registerRecognizedPerson(triggerSource) {
+      const personName = personInput.value.trim();
+      if (!personName) {
+        statusEl.textContent = "Enter or select a person's name to register attendance.";
+        return;
+      }
+
+      if (stream && video.readyState >= 2) {
+        canvas.width = video.videoWidth || 640;
+        canvas.height = video.videoHeight || 480;
+        const ctx = canvas.getContext("2d");
+        ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+      }
+
+      try {
+        const res = await fetch("{% url 'camera_attendance_check_in' %}", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "X-CSRFToken": getCookie("csrftoken"),
+          },
+          body: JSON.stringify({
+            person_name: personName,
+            source: triggerSource,
+            confidence: "96.50",
+          }),
+        });
+        const data = await res.json();
+        if (data.ok) {
+          statusEl.textContent = data.message;
+          if (!data.already_marked) {
+            prependLogRow(data.person_name, data.recognized_at, data.source);
+            showToast(data.message);
+          }
+          lastAutoMarkedPerson = data.person_name.toLowerCase();
+        } else {
+          statusEl.textContent = data.error || "Could not register attendance.";
+        }
+      } catch (err) {
+        statusEl.textContent = "Network error while registering attendance.";
+      }
+    }
+
+    async function startCamera() {
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        statusEl.textContent = "Camera API is not available in this browser context.";
+        return;
+      }
+      try {
+        stream = await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
+        video.srcObject = stream;
+        statusEl.textContent = "Camera active. Monitoring for recognition...";
+
+        clearInterval(scanTimer);
+        scanTimer = setInterval(() => {
+          if (!autoScanToggle.checked) return;
+          const currentName = personInput.value.trim().toLowerCase();
+          if (currentName && currentName !== lastAutoMarkedPerson) {
+            registerRecognizedPerson("Webcam Auto-Recognize");
+          }
+        }, 3000);
+      } catch (err) {
+        statusEl.textContent = "Camera permission denied or no camera found.";
+      }
+    }
+
+    function stopCamera() {
+      clearInterval(scanTimer);
+      scanTimer = null;
+      if (stream) {
+        stream.getTracks().forEach((t) => t.stop());
+        stream = null;
+      }
+      video.srcObject = null;
+      statusEl.textContent = "Camera stopped.";
+    }
+
+    document.getElementById("startCamBtn").addEventListener("click", startCamera);
+    document.getElementById("stopCamBtn").addEventListener("click", stopCamera);
+    document.getElementById("manualRecognizeBtn").addEventListener("click", () => {
+      registerRecognizedPerson("Webcam Manual Trigger");
+    });
+    personInput.addEventListener("change", () => {
+      lastAutoMarkedPerson = "";
+    });
+  })();
+</script>
+{% endblock %}

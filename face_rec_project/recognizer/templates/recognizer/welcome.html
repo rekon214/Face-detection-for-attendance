@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Daily Attendance Marker | Welcome</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-stone-950 text-stone-100 min-h-screen flex flex-col justify-between font-sans">
+
+    <header class="border-b border-stone-800 bg-stone-900 px-6 py-4">
+        <div class="max-w-6xl mx-auto flex flex-wrap items-center justify-between gap-4">
+            <div class="flex items-center gap-3">
+                <div class="w-9 h-9 rounded-lg bg-emerald-500 text-stone-950 font-black flex items-center justify-center">
+                    ✓
+                </div>
+                <div>
+                    <span class="font-bold text-lg tracking-tight text-white">Daily Attendance Marker</span>
+                    <span class="block text-xs text-stone-400">Face Recognition Check-In &amp; Admin Log</span>
+                </div>
+            </div>
+
+            <nav class="flex flex-wrap items-center gap-5 text-sm font-medium">
+                <a href="{% url 'welcome' %}" class="text-emerald-400 font-semibold">Welcome</a>
+                <a href="{% url 'recognize_attendance' %}" class="text-stone-300 hover:text-white">Mark Attendance</a>
+                <a href="{% url 'register_face' %}" class="text-stone-300 hover:text-white">Add Face</a>
+                <a href="{% url 'attendance_page' %}" class="text-stone-300 hover:text-white">Today's Roster</a>
+                <a href="/admin/recognizer/attendancerecord/" target="_blank" class="px-3 py-1.5 rounded-lg bg-amber-500/15 text-amber-300 border border-amber-500/30 hover:bg-amber-500/25">
+                    Admin Attendance ↗
+                </a>
+            </nav>
+        </div>
+    </header>
+
+    <main class="max-w-5xl mx-auto px-6 py-14 my-auto">
+        <div class="text-center max-w-2xl mx-auto">
+            <span class="inline-block px-3.5 py-1 rounded-full text-xs font-bold uppercase tracking-wider bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 mb-4">
+                Daily Face Check-In System
+            </span>
+            <h1 class="text-4xl md:text-5xl font-extrabold tracking-tight text-white">
+                Face Attendance Marker
+            </h1>
+            <p class="text-stone-400 text-base md:text-lg mt-4">
+                Recognize each person's face at check-in, show <span class="text-emerald-400 font-semibold">"attendance is marked"</span> on screen, and save every daily attendance record to Django Admin.
+            </p>
+
+            <div class="flex flex-wrap justify-center gap-4 mt-8">
+                <a href="{% url 'recognize_attendance' %}" class="px-7 py-3.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-stone-950 font-extrabold transition">
+                    Open Attendance Marker
+                </a>
+                <a href="{% url 'register_face' %}" class="px-7 py-3.5 rounded-xl bg-stone-800 hover:bg-stone-700 text-white font-semibold border border-stone-700 transition">
+                    + Enroll New Person
+                </a>
+            </div>
+        </div>
+
+        <div class="grid md:grid-cols-3 gap-5 mt-12">
+            <div class="bg-stone-900 border border-stone-800 rounded-xl p-5">
+                <p class="text-xs uppercase tracking-wider text-stone-400">Marked Today</p>
+                <p class="text-3xl font-extrabold text-emerald-400 mt-1">{{ today_count }}</p>
+                <p class="text-xs text-stone-500 mt-1">Recorded in Admin for today</p>
+            </div>
+            <div class="bg-stone-900 border border-stone-800 rounded-xl p-5">
+                <p class="text-xs uppercase tracking-wider text-stone-400">Registered Faces</p>
+                <p class="text-3xl font-extrabold text-white mt-1">{{ total_faces }}</p>
+                <p class="text-xs text-stone-500 mt-1">Stored in <code class="text-stone-300">media/registered_faces/</code></p>
+            </div>
+            <div class="bg-stone-900 border border-stone-800 rounded-xl p-5">
+                <p class="text-xs uppercase tracking-wider text-stone-400">Admin Records</p>
+                <p class="text-lg font-bold text-amber-300 mt-2">
+                    <a href="/admin/recognizer/attendancerecord/" target="_blank" class="hover:underline">
+                        View Attendance in Admin ↗
+                    </a>
+                </p>
+                <p class="text-xs text-stone-500 mt-1">Filter by date, status, or name</p>
+            </div>
+        </div>
+    </main>
+
+    <footer class="border-t border-stone-900 py-5 text-center text-xs text-stone-500">
+        Daily Attendance Marker • Django &amp; OpenCV
+    </footer>
+</body>
+</html>
